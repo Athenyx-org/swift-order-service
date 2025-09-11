@@ -1,6 +1,8 @@
 package com.swiftTrack.order_service.controller;
 
+import com.swiftTrack.order_service.dto.OrderRequest;
 import com.swiftTrack.order_service.entity.Order;
+import com.swiftTrack.order_service.service.OrderProducer;
 import com.swiftTrack.order_service.service.OrderService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,19 +12,20 @@ import org.springframework.web.bind.annotation.*;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderProducer orderProducer;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, OrderProducer orderProducer) {
         this.orderService = orderService;
+        this.orderProducer = orderProducer;
     }
 
     @PostMapping("/create")
-    public ResponseEntity<?> createOrder(@RequestBody Order order) {
+    public ResponseEntity<?> createOrder(@RequestBody OrderRequest request) {
         try {
-            Order saved = orderService.createOrder(order);
-            System.out.println(saved);
-            return ResponseEntity.ok(saved);
+            orderProducer.publishOrder(request);
+            return ResponseEntity.accepted().body("Order created successfully");
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            return ResponseEntity.internalServerError().body("Error publishing order event");
         }
     }
 
